@@ -1,0 +1,1856 @@
+<!doctype html>
+<html lang="vi" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phòng Thí Nghiệm Vật Lý Ảo</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;family=Quicksand:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; padding: 0; }
+    body { font-family: 'Quicksand', sans-serif; overflow: hidden; }
+
+    .tab-btn { transition: all 0.3s ease; position: relative; }
+    .tab-btn.active { background: var(--primary-action); color: #fff; }
+    .tab-btn:not(.active):hover { background: rgba(255,255,255,0.1); }
+
+    .slider-track { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 3px; outline: none; }
+    .slider-track::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
+      background: var(--primary-action); cursor: pointer; border: 2px solid #fff;
+    }
+
+    .canvas-area { background: rgba(0,0,0,0.15); border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); }
+
+    .info-card {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px; padding: 10px 14px; font-size: 13px;
+    }
+
+    .play-btn {
+      width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
+      border: none;
+    }
+    .play-btn:hover { transform: scale(1.1); box-shadow: 0 0 20px rgba(255,255,255,0.2); }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fadeIn 0.4s ease forwards; }
+
+    .experiment-panel { display: none; }
+    .experiment-panel.active { display: flex; }
+
+    :root {
+      --bg-color: #0f172a;
+      --surface-color: #1e293b;
+      --text-color: #e2e8f0;
+      --primary-action: #06b6d4;
+      --secondary-action: #f59e0b;
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full" style="background: var(--bg-color); color: var(--text-color);">
+  <div id="app-wrapper" class="h-full w-full flex flex-col overflow-auto">
+   <!-- Header -->
+   <header class="w-full flex items-center justify-between px-4 py-3 flex-shrink-0" style="background: var(--surface-color); border-bottom: 1px solid rgba(255,255,255,0.08);">
+    <div class="flex items-center gap-3">
+     <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: var(--primary-action);">
+      <svg width="20" height="20" viewbox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><circle cx="12" cy="12" r="3" /><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83" />
+      </svg>
+     </div>
+     <h1 id="app-title" class="text-lg font-bold tracking-tight" style="font-family: 'Space Mono', monospace;">Phòng Thí Nghiệm Vật Lý Ảo</h1>
+    </div>
+   </header><!-- Tab Navigation -->
+   <nav class="w-full flex gap-1 px-3 py-2 flex-shrink-0 overflow-x-auto" style="background: var(--surface-color);" role="tablist">
+    <button class="tab-btn active text-xs font-semibold px-3 py-2 rounded-lg whitespace-nowrap" data-tab="uniform" role="tab">🚗 Chuyển động đều</button> <button class="tab-btn text-xs font-semibold px-3 py-2 rounded-lg whitespace-nowrap" data-tab="spring" role="tab">🔩 Con lắc lò xo</button> <button class="tab-btn text-xs font-semibold px-3 py-2 rounded-lg whitespace-nowrap" data-tab="projectile" role="tab">🎯 Ném xiên</button> <button class="tab-btn text-xs font-semibold px-3 py-2 rounded-lg whitespace-nowrap" data-tab="freefall" role="tab">🍎 Rơi tự do</button> <button class="tab-btn text-xs font-semibold px-3 py-2 rounded-lg whitespace-nowrap" data-tab="circular" role="tab">🔄 Tròn đều ↔ Dao động</button> <button class="tab-btn text-xs font-semibold px-3 py-2 rounded-lg whitespace-nowrap" data-tab="induction" role="tab">🧲 Cảm ứng từ</button> <button class="tab-btn text-xs font-semibold px-3 py-2 rounded-lg whitespace-nowrap" data-tab="gravity" role="tab">🪐 Quỹ đạo hành tinh</button>
+   </nav><!-- Main Content -->
+   <main class="flex-1 w-full overflow-auto p-3">
+    <!-- 1. Chuyển động đều -->
+    <section class="experiment-panel active flex-col gap-3 fade-in" id="panel-uniform">
+     <div class="flex flex-wrap gap-3 items-end">
+      <div class="flex flex-col gap-1">
+       <label class="text-xs opacity-70">Vận tốc v (m/s)</label> <input type="range" class="slider-track w-32" min="1" max="10" value="3" step="0.5" id="uniform-v" style="background: var(--surface-color);"> <span class="text-xs font-bold" id="uniform-v-val" style="color: var(--secondary-action);">3 m/s</span>
+      </div><button class="play-btn" id="uniform-play" style="background: var(--primary-action);" aria-label="Chạy/Dừng"> <i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i> </button> <button class="text-xs px-3 py-2 rounded-lg font-semibold" id="uniform-reset" style="background: var(--surface-color); border: 1px solid rgba(255,255,255,0.15);" aria-label="Đặt lại">↻ Đặt lại</button>
+     </div>
+     <div class="canvas-area flex-1 relative" style="min-height: 220px;">
+      <canvas id="canvas-uniform" class="w-full h-full" style="border-radius: 12px;"></canvas>
+     </div>
+     <div class="flex flex-wrap gap-2">
+      <div class="info-card"><strong>s</strong> = <span id="uniform-s">0.0</span> m
+      </div>
+      <div class="info-card"><strong>t</strong> = <span id="uniform-t">0.0</span> s
+      </div>
+      <div class="info-card" style="color: var(--secondary-action);">
+       s = v × t
+      </div>
+     </div>
+    </section><!-- 2. Con lắc lò xo -->
+    <section class="experiment-panel flex-col gap-3 fade-in" id="panel-spring">
+     <div class="flex flex-wrap gap-3 items-end">
+      <div class="flex flex-col gap-1">
+       <label class="text-xs opacity-70">Biên độ A (cm)</label> <input type="range" class="slider-track w-28" min="1" max="8" value="4" step="0.5" id="spring-A" style="background: var(--surface-color);"> <span class="text-xs font-bold" id="spring-A-val" style="color: var(--secondary-action);">4 cm</span>
+      </div>
+      <div class="flex flex-col gap-1">
+       <label class="text-xs opacity-70">k (N/m)</label> <input type="range" class="slider-track w-28" min="5" max="50" value="20" step="1" id="spring-k" style="background: var(--surface-color);"> <span class="text-xs font-bold" id="spring-k-val" style="color: var(--secondary-action);">20 N/m</span>
+      </div>
+      <div class="flex flex-col gap-1">
+       <label class="text-xs opacity-70">m (kg)</label> <input type="range" class="slider-track w-28" min="0.1" max="2" value="0.5" step="0.1" id="spring-m" style="background: var(--surface-color);"> <span class="text-xs font-bold" id="spring-m-val" style="color: var(--secondary-action);">0.5 kg</span>
+      </div><button class="play-btn" id="spring-play" style="background: var(--primary-action);" aria-label="Chạy/Dừng"> <i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i> </button> <button class="text-xs px-3 py-2 rounded-lg font-semibold" id="spring-reset" style="background: var(--surface-color); border: 1px solid rgba(255,255,255,0.15);">↻ Đặt lại</button>
+     </div>
+     <div class="canvas-area flex-1 relative" style="min-height: 280px;">
+      <canvas id="canvas-spring" class="w-full h-full" style="border-radius: 12px;"></canvas>
+     </div>
+     <div class="flex flex-wrap gap-2">
+      <div class="info-card"><strong>x</strong> = <span id="spring-x">0.0</span> cm
+      </div>
+      <div class="info-card"><strong>v</strong> = <span id="spring-v">0.0</span> cm/s
+      </div>
+      <div class="info-card"><strong>T</strong> = <span id="spring-T">0.0</span> s
+      </div>
+      <div class="info-card" style="color: var(--secondary-action);">
+       x = A·cos(ωt)
+      </div>
+     </div>
+    </section><!-- 3. Ném xiên -->
+    <section class="experiment-panel flex-col gap-3 fade-in" id="panel-projectile">
+     <div class="flex flex-wrap gap-3 items-end">
+      <div class="flex flex-col gap-1">
+       <label class="text-xs opacity-70">v₀ (m/s)</label> <input type="range" class="slider-track w-28" min="5" max="30" value="15" step="1" id="proj-v0" style="background: var(--surface-color);"> <span class="text-xs font-bold" id="proj-v0-val" style="color: var(--secondary-action);">15 m/s</span>
+      </div>
+      <div class="flex flex-col gap-1">
+       <label class="text-xs opacity-70">Góc α (°)</label> <input type="range" class="slider-track w-28" min="10" max="80" value="45" step="1" id="proj-angle" style="background: var(--surface-color);"> <span class="text-xs font-bold" id="proj-angle-val" style="color: var(--secondary-action);">45°</span>
+      </div><button class="play-btn" id="proj-play" style="background: var(--primary-action);" aria-label="Chạy/Dừng"> <i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i> </button> <button class="text-xs px-3 py-2 rounded-lg font-semibold" id="proj-reset" style="background: var(--surface-color); border: 1px solid rgba(255,255,255,0.15);">↻ Đặt lại</button>
+     </div>
+     <div class="canvas-area flex-1 relative" style="min-height: 280px;">
+      <canvas id="canvas-projectile" class="w-full h-full" style="border-radius: 12px;"></canvas>
+     </div>
+     <div class="flex flex-wrap gap-2">
+      <div class="info-card"><strong>x</strong> = <span id="proj-x">0.0</span> m
+      </div>
+      <div class="info-card"><strong>y</strong> = <span id="proj-y">0.0</span> m
+      </div>
+      <div class="info-card"><strong>t</strong> = <span id="proj-t">0.0</span> s
+      </div>
+      <div class="info-card"><strong>H<sub>max</sub></strong> = <span id="proj-H">0.0</span> m
+      </div>
+      <div class="info-card"><strong>L</strong> = <span id="proj-L">0.0</span> m
+      </div>
+     </div>
+    </section><!-- 4. Rơi tự do -->
+    <section class="experiment-panel flex-col gap-3 fade-in" id="panel-freefall">
+     <div class="flex flex-wrap gap-3 items-end">
+      <div class="flex flex-col gap-1">
+       <label class="text-xs opacity-70">Độ cao h (m)</label> <input type="range" class="slider-track w-28" min="5" max="80" value="40" step="5" id="fall-h" style="background: var(--surface-color);"> <span class="text-xs font-bold" id="fall-h-val" style="color: var(--secondary-action);">40 m</span>
+      </div>
+      <div class="flex flex-col gap-1">
+       <label class="text-xs opacity-70">g (m/s²)</label> <input type="range" class="slider-track w-28" min="1" max="20" value="10" step="0.5" id="fall-g" style="background: var(--surface-color);"> <span class="text-xs font-bold" id="fall-g-val" style="color: var(--secondary-action);">10 m/s²</span>
+      </div><button class="play-btn" id="fall-play" style="background: var(--primary-action);" aria-label="Chạy/Dừng"> <i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i> </button> <button class="text-xs px-3 py-2 rounded-lg font-semibold" id="fall-reset" style="background: var(--surface-color); border: 1px solid rgba(255,255,255,0.15);">↻ Đặt lại</button>
+     </div>
+     <div class="canvas-area flex-1 relative" style="min-height: 280px;">
+      <canvas id="canvas-freefall" class="w-full h-full" style="border-radius: 12px;"></canvas>
+     </div>
+     <div class="flex flex-wrap gap-2">
+      <div class="info-card"><strong>y</strong> = <span id="fall-y">0.0</span> m
+      </div>
+      <div class="info-card"><strong>v</strong> = <span id="fall-v">0.0</span> m/s
+      </div>
+      <div class="info-card"><strong>t</strong> = <span id="fall-t">0.0</span> s
+      </div>
+      <div class="info-card" style="color: var(--secondary-action);">
+       y = ½gt²
+      </div>
+     </div>
+    </section><!-- 5. Tròn đều ↔ Dao động điều hòa -->
+    <section class="experiment-panel flex-col gap-3 fade-in" id="panel-circular">
+     <div class="flex flex-wrap gap-3 items-end">
+      <div class="flex flex-col gap-1">
+       <label class="text-xs opacity-70">Bán kính / Biên độ A</label> <input type="range" class="slider-track w-28" min="30" max="100" value="60" step="5" id="circ-R" style="background: var(--surface-color);"> <span class="text-xs font-bold" id="circ-R-val" style="color: var(--secondary-action);">60 px</span>
+      </div>
+      <div class="flex flex-col gap-1">
+       <label class="text-xs opacity-70">Tốc độ ω</label> <input type="range" class="slider-track w-28" min="0.5" max="5" value="2" step="0.5" id="circ-w" style="background: var(--surface-color);"> <span class="text-xs font-bold" id="circ-w-val" style="color: var(--secondary-action);">2 rad/s</span>
+      </div><button class="play-btn" id="circ-play" style="background: var(--primary-action);" aria-label="Chạy/Dừng"> <i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i> </button> <button class="text-xs px-3 py-2 rounded-lg font-semibold" id="circ-reset" style="background: var(--surface-color); border: 1px solid rgba(255,255,255,0.15);">↻ Đặt lại</button>
+     </div>
+     <div class="canvas-area flex-1 relative" style="min-height: 320px;">
+      <canvas id="canvas-circular" class="w-full h-full" style="border-radius: 12px;"></canvas>
+     </div>
+     <div class="flex flex-wrap gap-2">
+      <div class="info-card">
+       🔵 Chuyển động tròn đều → 🟡 Hình chiếu = Dao động điều hòa
+      </div>
+      <div class="info-card" style="color: var(--secondary-action);">
+       x = A·cos(ωt + φ)
+      </div>
+     </div>
+    </section><!-- 6. Cảm ứng từ qua vòng dây -->
+    <section class="experiment-panel flex-col gap-3 fade-in" id="panel-induction">
+     <div class="flex flex-wrap gap-3 items-end">
+      <div class="flex flex-col gap-1">
+       <label class="text-xs opacity-70">Bán kính vòng (cm)</label> <input type="range" class="slider-track w-28" min="20" max="80" value="50" step="5" id="ind-R" style="background: var(--surface-color);"> <span class="text-xs font-bold" id="ind-R-val" style="color: var(--secondary-action);">50 cm</span>
+      </div>
+      <div class="flex flex-col gap-1">
+       <label class="text-xs opacity-70">Tốc độ quay ω</label> <input type="range" class="slider-track w-28" min="0.5" max="5" value="2" step="0.5" id="ind-w" style="background: var(--surface-color);"> <span class="text-xs font-bold" id="ind-w-val" style="color: var(--secondary-action);">2 rad/s</span>
+      </div>
+      <div class="flex flex-col gap-1">
+       <label class="text-xs opacity-70">B₀ (mT)</label> <input type="range" class="slider-track w-28" min="10" max="100" value="50" step="10" id="ind-B" style="background: var(--surface-color);"> <span class="text-xs font-bold" id="ind-B-val" style="color: var(--secondary-action);">50 mT</span>
+      </div><button class="play-btn" id="ind-play" style="background: var(--primary-action);" aria-label="Chạy/Dừng"> <i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i> </button> <button class="text-xs px-3 py-2 rounded-lg font-semibold" id="ind-reset" style="background: var(--surface-color); border: 1px solid rgba(255,255,255,0.15);">↻ Đặt lại</button>
+     </div>
+     <div class="canvas-area flex-1 relative" style="min-height: 320px;">
+      <canvas id="canvas-induction" class="w-full h-full" style="border-radius: 12px;"></canvas>
+     </div>
+     <div class="flex flex-wrap gap-2">
+      <div class="info-card"><strong>Φ</strong> = <span id="ind-flux">0.0</span> mWb
+      </div>
+      <div class="info-card"><strong>ε</strong> = <span id="ind-emf">0.0</span> mV
+      </div>
+      <div class="info-card"><strong>i</strong> = <span id="ind-current">0.0</span> mA
+      </div>
+      <div class="info-card" style="color: var(--secondary-action);">
+       Φ = BS·cos(ωt)
+      </div>
+     </div>
+    </section><!-- 7. Quỹ đạo hành tinh và lực hấp dẫn -->
+    <section class="experiment-panel flex-col gap-3 fade-in" id="panel-gravity">
+     <div class="flex flex-wrap gap-3 items-end">
+      <div class="flex flex-col gap-1">
+       <label class="text-xs opacity-70">Khối lượng sao (M)</label> <input type="range" class="slider-track w-28" min="1" max="10" value="5" step="0.5" id="grav-M" style="background: var(--surface-color);"> <span class="text-xs font-bold" id="grav-M-val" style="color: var(--secondary-action);">5</span>
+      </div>
+      <div class="flex flex-col gap-1">
+       <label class="text-xs opacity-70">Vận tốc ban đầu (m/s)</label> <input type="range" class="slider-track w-28" min="5" max="40" value="20" step="1" id="grav-v" style="background: var(--surface-color);"> <span class="text-xs font-bold" id="grav-v-val" style="color: var(--secondary-action);">20 m/s</span>
+      </div>
+      <div class="flex flex-col gap-1">
+       <label class="text-xs opacity-70">G (N·m²/kg²)</label> <input type="range" class="slider-track w-28" min="0.1" max="2" value="1" step="0.1" id="grav-G" style="background: var(--surface-color);"> <span class="text-xs font-bold" id="grav-G-val" style="color: var(--secondary-action);">1</span>
+      </div><button class="play-btn" id="grav-play" style="background: var(--primary-action);" aria-label="Chạy/Dừng"> <i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i> </button> <button class="text-xs px-3 py-2 rounded-lg font-semibold" id="grav-reset" style="background: var(--surface-color); border: 1px solid rgba(255,255,255,0.15);">↻ Đặt lại</button>
+     </div>
+     <div class="canvas-area flex-1 relative" style="min-height: 320px;">
+      <canvas id="canvas-gravity" class="w-full h-full" style="border-radius: 12px;"></canvas>
+     </div>
+     <div class="flex flex-wrap gap-2">
+      <div class="info-card"><strong>r</strong> = <span id="grav-r">0.0</span> đơn vị
+      </div>
+      <div class="info-card"><strong>v</strong> = <span id="grav-vel">0.0</span> m/s
+      </div>
+      <div class="info-card"><strong>F</strong> = <span id="grav-force">0.0</span> N
+      </div>
+      <div class="info-card" style="color: var(--secondary-action);">
+       F = GMm/r²
+      </div>
+     </div>
+    </section>
+   </main>
+  </div>
+  <script>
+  // ==================== SDK INIT ====================
+  const defaultConfig = {
+    app_title: 'Phòng Thí Nghiệm Vật Lý Ảo',
+    background_color: '#0f172a',
+    surface_color: '#1e293b',
+    text_color: '#e2e8f0',
+    primary_action: '#06b6d4',
+    secondary_action: '#f59e0b',
+    font_family: 'Quicksand',
+    font_size: 16
+  };
+
+  function applyConfig(cfg) {
+    const root = document.documentElement;
+    root.style.setProperty('--bg-color', cfg.background_color || defaultConfig.background_color);
+    root.style.setProperty('--surface-color', cfg.surface_color || defaultConfig.surface_color);
+    root.style.setProperty('--text-color', cfg.text_color || defaultConfig.text_color);
+    root.style.setProperty('--primary-action', cfg.primary_action || defaultConfig.primary_action);
+    root.style.setProperty('--secondary-action', cfg.secondary_action || defaultConfig.secondary_action);
+
+    document.body.style.background = cfg.background_color || defaultConfig.background_color;
+    document.body.style.color = cfg.text_color || defaultConfig.text_color;
+    document.body.style.fontFamily = `${cfg.font_family || defaultConfig.font_family}, sans-serif`;
+
+    const titleEl = document.getElementById('app-title');
+    if (titleEl) titleEl.textContent = cfg.app_title || defaultConfig.app_title;
+
+    const baseSize = cfg.font_size || defaultConfig.font_size;
+    titleEl.style.fontSize = `${baseSize * 1.15}px`;
+
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      b.style.fontSize = `${baseSize * 0.75}px`;
+    });
+
+    document.querySelectorAll('.play-btn').forEach(b => {
+      b.style.background = cfg.primary_action || defaultConfig.primary_action;
+    });
+    document.querySelectorAll('.tab-btn.active').forEach(b => {
+      b.style.background = cfg.primary_action || defaultConfig.primary_action;
+    });
+
+    const valSpans = document.querySelectorAll('[id$="-val"], [id$="-A-val"], [id$="-k-val"], [id$="-m-val"]');
+    valSpans.forEach(s => s.style.color = cfg.secondary_action || defaultConfig.secondary_action);
+  }
+
+  if (window.elementSdk) {
+    window.elementSdk.init({
+      defaultConfig,
+      onConfigChange: async (cfg) => applyConfig(cfg),
+      mapToCapabilities: (cfg) => ({
+        recolorables: [
+          { get: () => cfg.background_color || defaultConfig.background_color, set: v => { cfg.background_color = v; window.elementSdk.setConfig({ background_color: v }); }},
+          { get: () => cfg.surface_color || defaultConfig.surface_color, set: v => { cfg.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); }},
+          { get: () => cfg.text_color || defaultConfig.text_color, set: v => { cfg.text_color = v; window.elementSdk.setConfig({ text_color: v }); }},
+          { get: () => cfg.primary_action || defaultConfig.primary_action, set: v => { cfg.primary_action = v; window.elementSdk.setConfig({ primary_action: v }); }},
+          { get: () => cfg.secondary_action || defaultConfig.secondary_action, set: v => { cfg.secondary_action = v; window.elementSdk.setConfig({ secondary_action: v }); }}
+        ],
+        borderables: [],
+        fontEditable: {
+          get: () => cfg.font_family || defaultConfig.font_family,
+          set: v => { cfg.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+        },
+        fontSizeable: {
+          get: () => cfg.font_size || defaultConfig.font_size,
+          set: v => { cfg.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+        }
+      }),
+      mapToEditPanelValues: (cfg) => new Map([
+        ['app_title', cfg.app_title || defaultConfig.app_title]
+      ])
+    });
+  }
+
+  // ==================== TAB SWITCHING ====================
+  const tabs = document.querySelectorAll('.tab-btn');
+  const panels = document.querySelectorAll('.experiment-panel');
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => { t.classList.remove('active'); t.style.background = ''; t.style.color = ''; });
+      tab.classList.add('active');
+      tab.style.background = getComputedStyle(document.documentElement).getPropertyValue('--primary-action');
+      tab.style.color = '#fff';
+
+      const targetId = 'panel-' + tab.dataset.tab;
+      panels.forEach(p => p.classList.remove('active'));
+      document.getElementById(targetId).classList.add('active');
+
+      // Resize canvases when switching tabs
+      requestAnimationFrame(() => resizeAllCanvases());
+    });
+  });
+
+  // ==================== CANVAS RESIZE ====================
+  function resizeCanvas(canvas) {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = rect.width;
+    canvas.height = rect.height;
+  }
+
+  function resizeAllCanvases() {
+    ['canvas-uniform','canvas-spring','canvas-projectile','canvas-freefall','canvas-circular','canvas-induction'].forEach(id => {
+      const c = document.getElementById(id);
+      if (c && c.closest('.experiment-panel.active')) resizeCanvas(c);
+    });
+  }
+
+  window.addEventListener('resize', resizeAllCanvases);
+
+  // ==================== 1. CHUYỂN ĐỘNG ĐỀU ====================
+  (() => {
+    const canvas = document.getElementById('canvas-uniform');
+    const ctx = canvas.getContext('2d');
+    const sliderV = document.getElementById('uniform-v');
+    const valV = document.getElementById('uniform-v-val');
+    const playBtn = document.getElementById('uniform-play');
+    const resetBtn = document.getElementById('uniform-reset');
+    const dispS = document.getElementById('uniform-s');
+    const dispT = document.getElementById('uniform-t');
+
+    let running = false, time = 0, posX = 0, lastFrame = 0;
+    const scale = 30; // pixels per meter
+
+    sliderV.addEventListener('input', () => { valV.textContent = sliderV.value + ' m/s'; });
+
+    function draw() {
+      resizeCanvas(canvas);
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const groundY = h * 0.7;
+      // Road
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      ctx.fillRect(0, groundY, w, 3);
+
+      // Distance markers
+      ctx.fillStyle = 'rgba(255,255,255,0.2)';
+      ctx.font = '10px Quicksand';
+      for (let i = 0; i <= 20; i++) {
+        const mx = 40 + i * scale;
+        if (mx < w - 10) {
+          ctx.fillRect(mx, groundY - 4, 1, 8);
+          if (i % 5 === 0) ctx.fillText(i + 'm', mx - 6, groundY + 18);
+        }
+      }
+
+      // Car (simple shape)
+      const carX = 40 + posX * scale;
+      const carY = groundY - 20;
+
+      // Car body
+      const pa = getComputedStyle(document.documentElement).getPropertyValue('--primary-action').trim();
+      ctx.fillStyle = pa;
+      ctx.beginPath();
+      ctx.roundRect(carX - 20, carY, 40, 16, 4);
+      ctx.fill();
+
+      // Car top
+      ctx.fillStyle = pa;
+      ctx.beginPath();
+      ctx.roundRect(carX - 10, carY - 10, 24, 12, 3);
+      ctx.fill();
+
+      // Wheels
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(carX - 10, groundY - 2, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(carX + 12, groundY - 2, 4, 0, Math.PI * 2); ctx.fill();
+
+      // Trail
+      ctx.strokeStyle = 'rgba(6,182,212,0.3)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(40, groundY - 12);
+      ctx.lineTo(carX, groundY - 12);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Velocity vector
+      if (running) {
+        const sa = getComputedStyle(document.documentElement).getPropertyValue('--secondary-action').trim();
+        ctx.strokeStyle = sa;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(carX + 22, carY + 8);
+        ctx.lineTo(carX + 22 + parseFloat(sliderV.value) * 5, carY + 8);
+        ctx.stroke();
+        // Arrow head
+        ctx.fillStyle = sa;
+        ctx.beginPath();
+        ctx.moveTo(carX + 22 + parseFloat(sliderV.value) * 5, carY + 8);
+        ctx.lineTo(carX + 16 + parseFloat(sliderV.value) * 5, carY + 4);
+        ctx.lineTo(carX + 16 + parseFloat(sliderV.value) * 5, carY + 12);
+        ctx.fill();
+        ctx.lineWidth = 1;
+        ctx.fillStyle = sa;
+        ctx.font = 'bold 11px Quicksand';
+        ctx.fillText('v⃗ = ' + sliderV.value + ' m/s', carX + 24, carY);
+      }
+
+      // Graph area - s-t graph at bottom
+      const graphTop = groundY + 40;
+      const graphH = h - graphTop - 10;
+      const graphW = w - 80;
+      if (graphH > 40) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+        ctx.beginPath();
+        ctx.moveTo(40, graphTop);
+        ctx.lineTo(40, graphTop + graphH);
+        ctx.lineTo(40 + graphW, graphTop + graphH);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+        ctx.font = '10px Quicksand';
+        ctx.fillText('s(m)', 10, graphTop + 10);
+        ctx.fillText('t(s)', 40 + graphW - 15, graphTop + graphH + 10);
+
+        // Plot line s = v*t
+        const v = parseFloat(sliderV.value);
+        ctx.strokeStyle = pa;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(40, graphTop + graphH);
+        const maxT = 8;
+        const maxS = v * maxT;
+        const tPx = graphW / maxT;
+        const sPx = graphH / Math.max(maxS, 1);
+        for (let tt = 0; tt <= Math.min(time, maxT); tt += 0.05) {
+          const gx = 40 + tt * tPx;
+          const gy = graphTop + graphH - (v * tt) * sPx;
+          ctx.lineTo(gx, Math.max(gy, graphTop));
+        }
+        ctx.stroke();
+        ctx.lineWidth = 1;
+
+        // Current point
+        if (time > 0 && time <= maxT) {
+          const cx = 40 + time * tPx;
+          const cy = graphTop + graphH - posX * sPx;
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(cx, Math.max(cy, graphTop), 4, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
+    function update(ts) {
+      if (!running) return;
+      if (!lastFrame) lastFrame = ts;
+      const dt = Math.min((ts - lastFrame) / 1000, 0.05);
+      lastFrame = ts;
+
+      const v = parseFloat(sliderV.value);
+      time += dt;
+      posX = v * time;
+
+      dispS.textContent = posX.toFixed(1);
+      dispT.textContent = time.toFixed(1);
+
+      draw();
+      if (posX * scale < canvas.width - 80) {
+        requestAnimationFrame(update);
+      } else {
+        running = false;
+        playBtn.innerHTML = '<i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i>';
+        lucide.createIcons();
+      }
+    }
+
+    playBtn.addEventListener('click', () => {
+      running = !running;
+      playBtn.innerHTML = running
+        ? '<i data-lucide="pause" style="width:20px;height:20px;color:#fff;"></i>'
+        : '<i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i>';
+      lucide.createIcons();
+      if (running) { lastFrame = 0; requestAnimationFrame(update); }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      running = false; time = 0; posX = 0; lastFrame = 0;
+      dispS.textContent = '0.0'; dispT.textContent = '0.0';
+      playBtn.innerHTML = '<i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i>';
+      lucide.createIcons();
+      draw();
+    });
+
+    requestAnimationFrame(() => { resizeCanvas(canvas); draw(); });
+  })();
+
+  // ==================== 2. CON LẮC LÒ XO ====================
+  (() => {
+    const canvas = document.getElementById('canvas-spring');
+    const ctx = canvas.getContext('2d');
+    const sliderA = document.getElementById('spring-A');
+    const sliderk = document.getElementById('spring-k');
+    const sliderm = document.getElementById('spring-m');
+    const valA = document.getElementById('spring-A-val');
+    const valk = document.getElementById('spring-k-val');
+    const valm = document.getElementById('spring-m-val');
+    const playBtn = document.getElementById('spring-play');
+    const resetBtn = document.getElementById('spring-reset');
+    const dispX = document.getElementById('spring-x');
+    const dispV = document.getElementById('spring-v');
+    const dispTperiod = document.getElementById('spring-T');
+
+    let running = false, time = 0, lastFrame = 0;
+    const graphData = [];
+
+    sliderA.addEventListener('input', () => valA.textContent = sliderA.value + ' cm');
+    sliderk.addEventListener('input', () => valk.textContent = sliderk.value + ' N/m');
+    sliderm.addEventListener('input', () => valm.textContent = sliderm.value + ' kg');
+
+    function draw() {
+      resizeCanvas(canvas);
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const A_cm = parseFloat(sliderA.value);
+      const k = parseFloat(sliderk.value);
+      const m = parseFloat(sliderm.value);
+      const omega = Math.sqrt(k / m);
+      const T = 2 * Math.PI / omega;
+
+      dispTperiod.textContent = T.toFixed(2);
+
+      const A_px = A_cm * 18;
+      const centerY = h * 0.32;
+      const centerX = w * 0.5;
+
+      const x_cm = A_cm * Math.cos(omega * time);
+      const v_cm = -A_cm * omega * Math.sin(omega * time);
+      const x_px = x_cm * 18;
+
+      dispX.textContent = x_cm.toFixed(1);
+      dispV.textContent = v_cm.toFixed(1);
+
+      // Wall
+      ctx.fillStyle = 'rgba(255,255,255,0.2)';
+      ctx.fillRect(centerX - A_px - 80, centerY - 30, 6, 60);
+
+      // Draw spring (zigzag)
+      const wallX = centerX - A_px - 74;
+      const blockX = centerX + x_px;
+      const springLen = blockX - wallX - 15;
+      const coils = 12;
+      const coilW = springLen / coils;
+      const pa = getComputedStyle(document.documentElement).getPropertyValue('--primary-action').trim();
+
+      ctx.strokeStyle = pa;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(wallX, centerY);
+      for (let i = 0; i < coils; i++) {
+        const sx = wallX + i * coilW;
+        ctx.lineTo(sx + coilW * 0.25, centerY - 12);
+        ctx.lineTo(sx + coilW * 0.75, centerY + 12);
+        ctx.lineTo(sx + coilW, centerY);
+      }
+      ctx.stroke();
+      ctx.lineWidth = 1;
+
+      // Block
+      const sa = getComputedStyle(document.documentElement).getPropertyValue('--secondary-action').trim();
+      ctx.fillStyle = sa;
+      ctx.beginPath();
+      ctx.roundRect(blockX - 15, centerY - 15, 30, 30, 5);
+      ctx.fill();
+      ctx.fillStyle = '#000';
+      ctx.font = 'bold 10px Quicksand';
+      ctx.textAlign = 'center';
+      ctx.fillText('m', blockX, centerY + 4);
+      ctx.textAlign = 'left';
+
+      // Equilibrium line
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY - 40);
+      ctx.lineTo(centerX, centerY + 40);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.font = '10px Quicksand';
+      ctx.textAlign = 'center';
+      ctx.fillText('O (VTCB)', centerX, centerY + 55);
+
+      // +A and -A marks
+      ctx.fillText('+A', centerX + A_px, centerY + 55);
+      ctx.fillText('-A', centerX - A_px, centerY + 55);
+      ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+      ctx.setLineDash([2, 4]);
+      ctx.beginPath(); ctx.moveTo(centerX + A_px, centerY - 30); ctx.lineTo(centerX + A_px, centerY + 45); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(centerX - A_px, centerY - 30); ctx.lineTo(centerX - A_px, centerY + 45); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.textAlign = 'left';
+
+      // x-t graph
+      const graphTop = h * 0.55;
+      const graphH = h * 0.38;
+      const graphLeft = 50;
+      const graphRight = w - 30;
+      const graphW = graphRight - graphLeft;
+
+      // Axes
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.beginPath();
+      ctx.moveTo(graphLeft, graphTop);
+      ctx.lineTo(graphLeft, graphTop + graphH);
+      ctx.lineTo(graphRight, graphTop + graphH);
+      ctx.stroke();
+
+      const graphMidY = graphTop + graphH / 2;
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.beginPath(); ctx.moveTo(graphLeft, graphMidY); ctx.lineTo(graphRight, graphMidY); ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.font = '10px Quicksand';
+      ctx.fillText('x(cm)', 10, graphMidY - 5);
+      ctx.fillText('t', graphRight - 10, graphTop + graphH + 12);
+
+      // Draw x-t curve
+      if (running) {
+        graphData.push({ t: time, x: x_cm });
+        if (graphData.length > 500) graphData.shift();
+      }
+
+      if (graphData.length > 1) {
+        const tRange = Math.max(3 * T, 4);
+        const tStart = Math.max(0, time - tRange);
+        ctx.strokeStyle = pa;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        let started = false;
+        graphData.forEach(pt => {
+          if (pt.t < tStart) return;
+          const gx = graphLeft + ((pt.t - tStart) / tRange) * graphW;
+          const gy = graphMidY - (pt.x / A_cm) * (graphH / 2 - 10);
+          if (!started) { ctx.moveTo(gx, gy); started = true; } else ctx.lineTo(gx, gy);
+        });
+        ctx.stroke();
+        ctx.lineWidth = 1;
+
+        // Current point on graph
+        const lastPt = graphData[graphData.length - 1];
+        const lgx = graphLeft + ((lastPt.t - tStart) / tRange) * graphW;
+        const lgy = graphMidY - (lastPt.x / A_cm) * (graphH / 2 - 10);
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(lgx, lgy, 4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    function update(ts) {
+      if (!running) return;
+      if (!lastFrame) lastFrame = ts;
+      const dt = Math.min((ts - lastFrame) / 1000, 0.05);
+      lastFrame = ts;
+      time += dt;
+      draw();
+      requestAnimationFrame(update);
+    }
+
+    playBtn.addEventListener('click', () => {
+      running = !running;
+      playBtn.innerHTML = running
+        ? '<i data-lucide="pause" style="width:20px;height:20px;color:#fff;"></i>'
+        : '<i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i>';
+      lucide.createIcons();
+      if (running) { lastFrame = 0; requestAnimationFrame(update); }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      running = false; time = 0; lastFrame = 0;
+      graphData.length = 0;
+      dispX.textContent = '0.0'; dispV.textContent = '0.0';
+      playBtn.innerHTML = '<i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i>';
+      lucide.createIcons();
+      draw();
+    });
+  })();
+
+  // ==================== 3. NÉM XIÊN ====================
+  (() => {
+    const canvas = document.getElementById('canvas-projectile');
+    const ctx = canvas.getContext('2d');
+    const sliderV = document.getElementById('proj-v0');
+    const sliderA = document.getElementById('proj-angle');
+    const valV = document.getElementById('proj-v0-val');
+    const valA = document.getElementById('proj-angle-val');
+    const playBtn = document.getElementById('proj-play');
+    const resetBtn = document.getElementById('proj-reset');
+    const dispX = document.getElementById('proj-x');
+    const dispY = document.getElementById('proj-y');
+    const dispT = document.getElementById('proj-t');
+    const dispH = document.getElementById('proj-H');
+    const dispL = document.getElementById('proj-L');
+
+    let running = false, time = 0, lastFrame = 0;
+    const g = 9.8;
+    const trail = [];
+
+    sliderV.addEventListener('input', () => valV.textContent = sliderV.value + ' m/s');
+    sliderA.addEventListener('input', () => valA.textContent = sliderA.value + '°');
+
+    function draw() {
+      resizeCanvas(canvas);
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const v0 = parseFloat(sliderV.value);
+      const angle = parseFloat(sliderA.value) * Math.PI / 180;
+      const vx = v0 * Math.cos(angle);
+      const vy = v0 * Math.sin(angle);
+      const Hmax = (vy * vy) / (2 * g);
+      const tTotal = 2 * vy / g;
+      const L = vx * tTotal;
+
+      dispH.textContent = Hmax.toFixed(1);
+      dispL.textContent = L.toFixed(1);
+
+      const groundY = h - 40;
+      const originX = 50;
+      const scaleX = Math.min((w - 80) / Math.max(L, 1), 15);
+      const scaleY = Math.min((groundY - 40) / Math.max(Hmax, 1), 15);
+      const sc = Math.min(scaleX, scaleY);
+
+      // Ground
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      ctx.fillRect(0, groundY, w, 2);
+
+      // Distance markers
+      ctx.fillStyle = 'rgba(255,255,255,0.15)';
+      ctx.font = '9px Quicksand';
+      for (let d = 0; d <= L + 5; d += 5) {
+        const mx = originX + d * sc;
+        if (mx < w - 20) {
+          ctx.fillRect(mx, groundY, 1, 5);
+          if (d % 10 === 0) ctx.fillText(d + '', mx - 4, groundY + 15);
+        }
+      }
+
+      // Trajectory curve (full parabola in ghost)
+      ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      for (let tt = 0; tt <= tTotal; tt += 0.02) {
+        const px = originX + vx * tt * sc;
+        const py = groundY - (vy * tt - 0.5 * g * tt * tt) * sc;
+        if (tt === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Trail
+      const pa = getComputedStyle(document.documentElement).getPropertyValue('--primary-action').trim();
+      if (trail.length > 1) {
+        ctx.strokeStyle = pa;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        trail.forEach((p, i) => {
+          const px = originX + p.x * sc;
+          const py = groundY - p.y * sc;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+        ctx.lineWidth = 1;
+      }
+
+      // Current ball position
+      const cx = vx * time;
+      const cy = vy * time - 0.5 * g * time * time;
+      const bx = originX + cx * sc;
+      const by = groundY - Math.max(cy, 0) * sc;
+
+      dispX.textContent = cx.toFixed(1);
+      dispY.textContent = Math.max(cy, 0).toFixed(1);
+      dispT.textContent = time.toFixed(2);
+
+      // Ball
+      const sa = getComputedStyle(document.documentElement).getPropertyValue('--secondary-action').trim();
+      ctx.fillStyle = sa;
+      ctx.beginPath(); ctx.arc(bx, by, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(bx - 2, by - 2, 2, 0, Math.PI * 2); ctx.fill();
+
+      // Velocity vectors at current position
+      if (running && cy >= 0) {
+        const currentVx = vx;
+        const currentVy = vy - g * time;
+        const vScale = 2;
+        // vx component
+        ctx.strokeStyle = 'rgba(6,182,212,0.7)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + currentVx * vScale, by); ctx.stroke();
+        // vy component
+        ctx.strokeStyle = 'rgba(245,158,11,0.7)';
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, by - currentVy * vScale); ctx.stroke();
+        ctx.lineWidth = 1;
+      }
+
+      // Initial angle arc
+      if (!running && time === 0) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+        ctx.beginPath();
+        ctx.arc(originX, groundY, 30, -angle, 0);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+        ctx.font = '11px Quicksand';
+        ctx.fillText('α=' + sliderA.value + '°', originX + 34, groundY - 8);
+      }
+
+      // Hmax line
+      if (Hmax * sc < groundY - 50) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.setLineDash([3, 5]);
+        ctx.beginPath();
+        ctx.moveTo(originX, groundY - Hmax * sc);
+        ctx.lineTo(originX + L * sc, groundY - Hmax * sc);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(255,255,255,0.25)';
+        ctx.font = '9px Quicksand';
+        ctx.fillText('H=' + Hmax.toFixed(1) + 'm', 5, groundY - Hmax * sc + 4);
+      }
+    }
+
+    function update(ts) {
+      if (!running) return;
+      if (!lastFrame) lastFrame = ts;
+      const dt = Math.min((ts - lastFrame) / 1000, 0.03);
+      lastFrame = ts;
+
+      const v0 = parseFloat(sliderV.value);
+      const angle = parseFloat(sliderA.value) * Math.PI / 180;
+      const vx = v0 * Math.cos(angle);
+      const vy = v0 * Math.sin(angle);
+
+      time += dt;
+      const cy = vy * time - 0.5 * g * time * time;
+
+      trail.push({ x: vx * time, y: Math.max(cy, 0) });
+
+      if (cy < 0) {
+        running = false;
+        time = 2 * vy / g;
+        playBtn.innerHTML = '<i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i>';
+        lucide.createIcons();
+      }
+
+      draw();
+      if (running) requestAnimationFrame(update);
+    }
+
+    playBtn.addEventListener('click', () => {
+      running = !running;
+      playBtn.innerHTML = running
+        ? '<i data-lucide="pause" style="width:20px;height:20px;color:#fff;"></i>'
+        : '<i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i>';
+      lucide.createIcons();
+      if (running) { lastFrame = 0; requestAnimationFrame(update); }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      running = false; time = 0; lastFrame = 0; trail.length = 0;
+      dispX.textContent = '0.0'; dispY.textContent = '0.0'; dispT.textContent = '0.0';
+      playBtn.innerHTML = '<i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i>';
+      lucide.createIcons();
+      draw();
+    });
+  })();
+
+  // ==================== 4. RƠI TỰ DO ====================
+  (() => {
+    const canvas = document.getElementById('canvas-freefall');
+    const ctx = canvas.getContext('2d');
+    const sliderH = document.getElementById('fall-h');
+    const sliderG = document.getElementById('fall-g');
+    const valH = document.getElementById('fall-h-val');
+    const valG = document.getElementById('fall-g-val');
+    const playBtn = document.getElementById('fall-play');
+    const resetBtn = document.getElementById('fall-reset');
+    const dispY = document.getElementById('fall-y');
+    const dispV = document.getElementById('fall-v');
+    const dispT = document.getElementById('fall-t');
+
+    let running = false, time = 0, lastFrame = 0;
+    const snapshots = [];
+
+    sliderH.addEventListener('input', () => valH.textContent = sliderH.value + ' m');
+    sliderG.addEventListener('input', () => valG.textContent = sliderG.value + ' m/s²');
+
+    function draw() {
+      resizeCanvas(canvas);
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const H = parseFloat(sliderH.value);
+      const gVal = parseFloat(sliderG.value);
+      const tMax = Math.sqrt(2 * H / gVal);
+
+      const topY = 30;
+      const groundY = h - 40;
+      const buildingH = groundY - topY;
+      const sc = buildingH / H;
+
+      // Building / ruler
+      const rulerX = w * 0.3;
+      ctx.fillStyle = 'rgba(255,255,255,0.04)';
+      ctx.fillRect(rulerX - 20, topY, 40, buildingH);
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+      ctx.strokeRect(rulerX - 20, topY, 40, buildingH);
+
+      // Height markers
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.font = '9px Quicksand';
+      for (let mh = 0; mh <= H; mh += 10) {
+        const my = groundY - mh * sc;
+        ctx.fillRect(rulerX + 22, my, 8, 1);
+        ctx.fillText(mh + 'm', rulerX + 34, my + 3);
+      }
+
+      // Ground
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fillRect(0, groundY, w, 3);
+
+      const fallen = 0.5 * gVal * time * time;
+      const currentH = Math.max(H - fallen, 0);
+      const v = gVal * time;
+      const ballY = groundY - currentH * sc;
+
+      dispY.textContent = fallen.toFixed(1);
+      dispV.textContent = v.toFixed(1);
+      dispT.textContent = time.toFixed(2);
+
+      // Snapshots (multiple exposures)
+      snapshots.forEach((snap, i) => {
+        const alpha = 0.1 + (i / snapshots.length) * 0.15;
+        ctx.fillStyle = `rgba(6,182,212,${alpha})`;
+        ctx.beginPath(); ctx.arc(rulerX, snap.y, 12, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Ball
+      const sa = getComputedStyle(document.documentElement).getPropertyValue('--secondary-action').trim();
+      ctx.fillStyle = sa;
+      ctx.shadowColor = sa;
+      ctx.shadowBlur = 15;
+      ctx.beginPath(); ctx.arc(rulerX, ballY, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Highlight
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(rulerX - 4, ballY - 4, 3, 0, Math.PI * 2); ctx.fill();
+
+      // Velocity arrow
+      if (running && currentH > 0) {
+        const arrowLen = Math.min(v * 3, 80);
+        ctx.strokeStyle = 'rgba(245,158,11,0.8)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(rulerX, ballY + 16); ctx.lineTo(rulerX, ballY + 16 + arrowLen); ctx.stroke();
+        ctx.fillStyle = 'rgba(245,158,11,0.8)';
+        ctx.beginPath();
+        ctx.moveTo(rulerX, ballY + 18 + arrowLen);
+        ctx.lineTo(rulerX - 5, ballY + 12 + arrowLen);
+        ctx.lineTo(rulerX + 5, ballY + 12 + arrowLen);
+        ctx.fill();
+        ctx.lineWidth = 1;
+      }
+
+      // v-t graph on the right
+      const graphLeft = w * 0.55;
+      const graphTop = topY + 10;
+      const graphW = w - graphLeft - 20;
+      const graphH = buildingH - 20;
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+      ctx.beginPath();
+      ctx.moveTo(graphLeft, graphTop);
+      ctx.lineTo(graphLeft, graphTop + graphH);
+      ctx.lineTo(graphLeft + graphW, graphTop + graphH);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.font = '10px Quicksand';
+      ctx.fillText('v (m/s)', graphLeft - 5, graphTop - 3);
+      ctx.fillText('t (s)', graphLeft + graphW - 15, graphTop + graphH + 14);
+
+      const vMax = gVal * tMax;
+      const pa = getComputedStyle(document.documentElement).getPropertyValue('--primary-action').trim();
+
+      // v = g*t line
+      ctx.strokeStyle = pa;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(graphLeft, graphTop + graphH);
+      const clampedT = Math.min(time, tMax);
+      const gx = graphLeft + (clampedT / tMax) * graphW;
+      const gy = graphTop + graphH - (gVal * clampedT / vMax) * graphH;
+      ctx.lineTo(gx, gy);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+
+      // Full line ghost
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.setLineDash([3, 5]);
+      ctx.beginPath();
+      ctx.moveTo(graphLeft, graphTop + graphH);
+      ctx.lineTo(graphLeft + graphW, graphTop);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (clampedT > 0) {
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(gx, gy, 4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    function update(ts) {
+      if (!running) return;
+      if (!lastFrame) lastFrame = ts;
+      const dt = Math.min((ts - lastFrame) / 1000, 0.03);
+      lastFrame = ts;
+
+      const H = parseFloat(sliderH.value);
+      const gVal = parseFloat(sliderG.value);
+
+      time += dt;
+      const fallen = 0.5 * gVal * time * time;
+
+      // Add snapshot every 0.3s
+      if (snapshots.length === 0 || time - snapshots[snapshots.length - 1].t > 0.3) {
+        resizeCanvas(canvas);
+        const groundY = canvas.height - 40;
+        const topY = 30;
+        const sc = (groundY - topY) / H;
+        const currentH = Math.max(H - fallen, 0);
+        snapshots.push({ t: time, y: groundY - currentH * sc });
+      }
+
+      if (fallen >= H) {
+        time = Math.sqrt(2 * H / gVal);
+        running = false;
+        playBtn.innerHTML = '<i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i>';
+        lucide.createIcons();
+      }
+
+      draw();
+      if (running) requestAnimationFrame(update);
+    }
+
+    playBtn.addEventListener('click', () => {
+      running = !running;
+      playBtn.innerHTML = running
+        ? '<i data-lucide="pause" style="width:20px;height:20px;color:#fff;"></i>'
+        : '<i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i>';
+      lucide.createIcons();
+      if (running) { lastFrame = 0; requestAnimationFrame(update); }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      running = false; time = 0; lastFrame = 0; snapshots.length = 0;
+      dispY.textContent = '0.0'; dispV.textContent = '0.0'; dispT.textContent = '0.0';
+      playBtn.innerHTML = '<i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i>';
+      lucide.createIcons();
+      draw();
+    });
+  })();
+
+  // ==================== 5. TRÒN ĐỀU ↔ DAO ĐỘNG ĐIỀU HÒA ====================
+  (() => {
+    const canvas = document.getElementById('canvas-circular');
+    const ctx = canvas.getContext('2d');
+    const sliderR = document.getElementById('circ-R');
+    const sliderW = document.getElementById('circ-w');
+    const valR = document.getElementById('circ-R-val');
+    const valW = document.getElementById('circ-w-val');
+    const playBtn = document.getElementById('circ-play');
+    const resetBtn = document.getElementById('circ-reset');
+
+    let running = false, time = 0, lastFrame = 0;
+    const trailX = [];
+
+    sliderR.addEventListener('input', () => valR.textContent = sliderR.value + ' px');
+    sliderW.addEventListener('input', () => valW.textContent = sliderW.value + ' rad/s');
+
+    function draw() {
+      resizeCanvas(canvas);
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const R = parseFloat(sliderR.value);
+      const omega = parseFloat(sliderW.value);
+
+      // Circle center
+      const cx = w * 0.3;
+      const cy = h * 0.45;
+
+      const angle = omega * time;
+      const px = cx + R * Math.cos(angle);
+      const py = cy - R * Math.sin(angle);
+
+      const pa = getComputedStyle(document.documentElement).getPropertyValue('--primary-action').trim();
+      const sa = getComputedStyle(document.documentElement).getPropertyValue('--secondary-action').trim();
+
+      // Circle
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+
+      // Center cross
+      ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+      ctx.beginPath(); ctx.moveTo(cx - R - 15, cy); ctx.lineTo(cx + R + 15, cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, cy - R - 15); ctx.lineTo(cx, cy + R + 15); ctx.stroke();
+
+      // Radius line
+      ctx.strokeStyle = pa;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+      ctx.lineWidth = 1;
+
+      // Angle arc
+      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+      ctx.beginPath(); ctx.arc(cx, cy, 20, -angle, 0); ctx.stroke();
+
+      // Point on circle
+      ctx.fillStyle = pa;
+      ctx.shadowColor = pa;
+      ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(px, py, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Projection line to x-axis (vertical dashed line)
+      ctx.strokeStyle = 'rgba(245,158,11,0.4)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, cy); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Projection point on x-axis
+      ctx.fillStyle = sa;
+      ctx.beginPath(); ctx.arc(px, cy, 6, 0, Math.PI * 2); ctx.fill();
+
+      // Label
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.font = '10px Quicksand';
+      ctx.textAlign = 'center';
+      ctx.fillText('x = A·cos(ωt)', cx, cy + R + 30);
+      ctx.textAlign = 'left';
+
+      // ===== x-t graph on the right =====
+      const graphLeft = w * 0.55;
+      const graphTop = 30;
+      const graphW = w - graphLeft - 20;
+      const graphH = h - 60;
+      const graphMidY = graphTop + graphH / 2;
+
+      // Graph axes
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+      ctx.beginPath();
+      ctx.moveTo(graphLeft, graphTop);
+      ctx.lineTo(graphLeft, graphTop + graphH);
+      ctx.lineTo(graphLeft + graphW, graphTop + graphH);
+      ctx.stroke();
+
+      // Center line
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.beginPath(); ctx.moveTo(graphLeft, graphMidY); ctx.lineTo(graphLeft + graphW, graphMidY); ctx.stroke();
+
+      // +A, -A labels
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.font = '10px Quicksand';
+      ctx.fillText('+A', graphLeft - 25, graphTop + 15);
+      ctx.fillText('-A', graphLeft - 25, graphTop + graphH - 5);
+      ctx.fillText('x(t)', graphLeft - 5, graphTop - 5);
+      ctx.fillText('t', graphLeft + graphW - 10, graphTop + graphH + 14);
+
+      // Store trail data
+      if (running) {
+        trailX.push({ t: time, val: R * Math.cos(angle) });
+        if (trailX.length > 600) trailX.shift();
+      }
+
+      // Draw x-t wave
+      if (trailX.length > 1) {
+        const T = 2 * Math.PI / omega;
+        const tRange = Math.max(3 * T, 5);
+        const tStart = Math.max(0, time - tRange);
+        const ampScale = (graphH / 2 - 10) / R;
+
+        ctx.strokeStyle = sa;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        let started = false;
+        trailX.forEach(pt => {
+          if (pt.t < tStart) return;
+          const gx = graphLeft + ((pt.t - tStart) / tRange) * graphW;
+          const gy = graphMidY - pt.val * ampScale;
+          if (!started) { ctx.moveTo(gx, gy); started = true; } else ctx.lineTo(gx, gy);
+        });
+        ctx.stroke();
+        ctx.lineWidth = 1;
+
+        // Current point
+        const last = trailX[trailX.length - 1];
+        const lgx = graphLeft + ((last.t - tStart) / tRange) * graphW;
+        const lgy = graphMidY - last.val * ampScale;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(lgx, lgy, 4, 0, Math.PI * 2); ctx.fill();
+
+        // Connection line from projection to graph
+        ctx.strokeStyle = 'rgba(245,158,11,0.2)';
+        ctx.setLineDash([3, 5]);
+        ctx.beginPath(); ctx.moveTo(px, cy); ctx.lineTo(lgx, lgy); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Info text
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.font = '11px Quicksand';
+      ctx.textAlign = 'center';
+      ctx.fillText('🔵 Chuyển động tròn đều', cx, h - 10);
+      ctx.fillText('🟡 Hình chiếu lên trục Ox = Dao động điều hòa', graphLeft + graphW / 2, h - 10);
+      ctx.textAlign = 'left';
+    }
+
+    function update(ts) {
+      if (!running) return;
+      if (!lastFrame) lastFrame = ts;
+      const dt = Math.min((ts - lastFrame) / 1000, 0.05);
+      lastFrame = ts;
+      time += dt;
+      draw();
+      requestAnimationFrame(update);
+    }
+
+    playBtn.addEventListener('click', () => {
+      running = !running;
+      playBtn.innerHTML = running
+        ? '<i data-lucide="pause" style="width:20px;height:20px;color:#fff;"></i>'
+        : '<i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i>';
+      lucide.createIcons();
+      if (running) { lastFrame = 0; requestAnimationFrame(update); }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      running = false; time = 0; lastFrame = 0; trailX.length = 0;
+      playBtn.innerHTML = '<i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i>';
+      lucide.createIcons();
+      draw();
+    });
+  })();
+
+  // ==================== 6. CẢM ỨNG TỬ QUA VÒNG DÂY ====================
+  (() => {
+    const canvas = document.getElementById('canvas-induction');
+    const ctx = canvas.getContext('2d');
+    const sliderR = document.getElementById('ind-R');
+    const sliderW = document.getElementById('ind-w');
+    const sliderB = document.getElementById('ind-B');
+    const valR = document.getElementById('ind-R-val');
+    const valW = document.getElementById('ind-w-val');
+    const valB = document.getElementById('ind-B-val');
+    const playBtn = document.getElementById('ind-play');
+    const resetBtn = document.getElementById('ind-reset');
+    const dispFlux = document.getElementById('ind-flux');
+    const dispEMF = document.getElementById('ind-emf');
+    const dispCurrent = document.getElementById('ind-current');
+
+    let running = false, time = 0, lastFrame = 0;
+    const fluxTrail = [];
+    const emfTrail = [];
+
+    sliderR.addEventListener('input', () => valR.textContent = sliderR.value + ' cm');
+    sliderW.addEventListener('input', () => valW.textContent = sliderW.value + ' rad/s');
+    sliderB.addEventListener('input', () => valB.textContent = sliderB.value + ' mT');
+
+    function draw() {
+      resizeCanvas(canvas);
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const R_cm = parseFloat(sliderR.value) / 100; // convert to meters
+      const omega = parseFloat(sliderW.value);
+      const B = parseFloat(sliderB.value) / 1000; // convert to Tesla
+      const S = Math.PI * R_cm * R_cm; // area in m²
+
+      const angle = omega * time;
+      const flux = B * S * Math.cos(angle) * 1000; // convert to mWb
+      const emf = B * S * omega * Math.sin(angle) * 1000; // convert to mV
+      const resistance = 100; // ohms
+      const current = emf / resistance; // mA
+
+      dispFlux.textContent = flux.toFixed(1);
+      dispEMF.textContent = emf.toFixed(1);
+      dispCurrent.textContent = current.toFixed(2);
+
+      const pa = getComputedStyle(document.documentElement).getPropertyValue('--primary-action').trim();
+      const sa = getComputedStyle(document.documentElement).getPropertyValue('--secondary-action').trim();
+
+      // Left side: Rotating coil in magnetic field
+      const coilCx = w * 0.25;
+      const coilCy = h * 0.35;
+      const coilR = 60;
+
+      // Magnetic field background (vertical)
+      ctx.fillStyle = 'rgba(6,182,212,0.08)';
+      ctx.fillRect(coilCx - 100, 0, 200, h);
+      ctx.fillStyle = 'rgba(6,182,212,0.15)';
+      ctx.font = '12px Quicksand';
+      ctx.textAlign = 'center';
+      ctx.fillText('B ↓ (mT)', coilCx - 70, 20);
+
+      // Draw field lines
+      ctx.strokeStyle = 'rgba(6,182,212,0.2)';
+      for (let i = -3; i <= 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(coilCx + i * 30, 0);
+        ctx.lineTo(coilCx + i * 30, h);
+        ctx.stroke();
+      }
+
+      // Coil (ellipse rotated)
+      ctx.save();
+      ctx.translate(coilCx, coilCy);
+      ctx.rotate(angle);
+      ctx.strokeStyle = pa;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, coilR, coilR * 0.4, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Rotation indicator
+      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+      ctx.beginPath();
+      ctx.arc(coilCx, coilCy, coilR + 15, 0, angle);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.2)';
+      ctx.font = '10px Quicksand';
+      ctx.textAlign = 'center';
+      ctx.fillText('ω = ' + sliderW.value + ' rad/s', coilCx, coilCy + coilR + 35);
+
+      // Connection wires to resistor
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(coilCx + coilR + 5, coilCy - 20);
+      ctx.lineTo(w * 0.7, coilCy - 20);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(coilCx + coilR + 5, coilCy + 20);
+      ctx.lineTo(w * 0.7, coilCy + 20);
+      ctx.stroke();
+
+      // Resistor symbol
+      const resX = w * 0.75;
+      const resY = coilCy;
+      ctx.strokeStyle = sa;
+      ctx.lineWidth = 2;
+      const resH = 15;
+      const resW = 30;
+      ctx.strokeRect(resX - resW / 2, resY - resH / 2, resW, resH);
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.font = '9px Quicksand';
+      ctx.textAlign = 'center';
+      ctx.fillText('R=100Ω', resX, resY + resH / 2 + 12);
+
+      // Meter display
+      const meterX = resX;
+      const meterY = coilCy - 50;
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(meterX - 40, meterY - 25, 80, 50);
+      ctx.fillRect(meterX - 40, meterY - 25, 80, 50);
+
+      ctx.fillStyle = sa;
+      ctx.font = 'bold 10px Quicksand';
+      ctx.textAlign = 'center';
+      ctx.fillText('i=' + current.toFixed(2) + ' mA', meterX, meterY - 8);
+      ctx.fillStyle = pa;
+      ctx.fillText('ε=' + emf.toFixed(1) + ' mV', meterX, meterY + 8);
+
+      // ===== GRAPHS ON THE RIGHT =====
+      const graphLeft = w * 0.5;
+      const graphTop = 20;
+      const graphW = w - graphLeft - 15;
+      const graphH = h / 2 - 10;
+
+      // === FLUX GRAPH ===
+      const fluxMidY = graphTop + graphH / 2;
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(graphLeft, graphTop);
+      ctx.lineTo(graphLeft, graphTop + graphH);
+      ctx.lineTo(graphLeft + graphW, graphTop + graphH);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.beginPath();
+      ctx.moveTo(graphLeft, fluxMidY);
+      ctx.lineTo(graphLeft + graphW, fluxMidY);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.font = '9px Quicksand';
+      ctx.fillText('Φ(mWb)', graphLeft + 5, graphTop - 3);
+      ctx.fillText('t', graphLeft + graphW - 10, graphTop + graphH + 10);
+
+      // Store and draw flux data
+      if (running) {
+        fluxTrail.push({ t: time, val: flux });
+        if (fluxTrail.length > 500) fluxTrail.shift();
+      }
+
+      const maxFlux = B * S * 1000;
+      if (fluxTrail.length > 1) {
+        const T = 2 * Math.PI / omega;
+        const tRange = Math.max(3 * T, 4);
+        const tStart = Math.max(0, time - tRange);
+        const fluxScale = (graphH / 2 - 5) / Math.max(maxFlux, 1);
+
+        ctx.strokeStyle = pa;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        let started = false;
+        fluxTrail.forEach(pt => {
+          if (pt.t < tStart) return;
+          const gx = graphLeft + ((pt.t - tStart) / tRange) * graphW;
+          const gy = fluxMidY - pt.val * fluxScale;
+          if (!started) { ctx.moveTo(gx, gy); started = true; } else ctx.lineTo(gx, gy);
+        });
+        ctx.stroke();
+        ctx.lineWidth = 1;
+
+        // Current point
+        if (fluxTrail.length > 0) {
+          const last = fluxTrail[fluxTrail.length - 1];
+          const lgx = graphLeft + ((last.t - tStart) / tRange) * graphW;
+          const lgy = fluxMidY - last.val * fluxScale;
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(lgx, lgy, 3, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // === EMF GRAPH ===
+      const emfTop = graphTop + graphH + 15;
+      const emfMidY = emfTop + graphH / 2;
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(graphLeft, emfTop);
+      ctx.lineTo(graphLeft, emfTop + graphH);
+      ctx.lineTo(graphLeft + graphW, emfTop + graphH);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.beginPath();
+      ctx.moveTo(graphLeft, emfMidY);
+      ctx.lineTo(graphLeft + graphW, emfMidY);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.font = '9px Quicksand';
+      ctx.fillText('ε(mV)', graphLeft + 5, emfTop - 3);
+      ctx.fillText('t', graphLeft + graphW - 10, emfTop + graphH + 10);
+
+      // Store and draw emf data
+      if (running) {
+        emfTrail.push({ t: time, val: emf });
+        if (emfTrail.length > 500) emfTrail.shift();
+      }
+
+      const maxEMF = B * S * omega * 1000;
+      if (emfTrail.length > 1) {
+        const T = 2 * Math.PI / omega;
+        const tRange = Math.max(3 * T, 4);
+        const tStart = Math.max(0, time - tRange);
+        const emfScale = (graphH / 2 - 5) / Math.max(maxEMF, 1);
+
+        ctx.strokeStyle = sa;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        let started = false;
+        emfTrail.forEach(pt => {
+          if (pt.t < tStart) return;
+          const gx = graphLeft + ((pt.t - tStart) / tRange) * graphW;
+          const gy = emfMidY - pt.val * emfScale;
+          if (!started) { ctx.moveTo(gx, gy); started = true; } else ctx.lineTo(gx, gy);
+        });
+        ctx.stroke();
+        ctx.lineWidth = 1;
+
+        // Current point
+        if (emfTrail.length > 0) {
+          const last = emfTrail[emfTrail.length - 1];
+          const lgx = graphLeft + ((last.t - tStart) / tRange) * graphW;
+          const lgy = emfMidY - last.val * emfScale;
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(lgx, lgy, 3, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // Equations
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.font = '10px Quicksand';
+      ctx.textAlign = 'left';
+      ctx.fillText('Φ = BS·cos(ωt)', graphLeft, h - 15);
+      ctx.fillText('ε = -dΦ/dt = BSω·sin(ωt)', graphLeft, h - 2);
+    }
+
+    function update(ts) {
+      if (!running) return;
+      if (!lastFrame) lastFrame = ts;
+      const dt = Math.min((ts - lastFrame) / 1000, 0.05);
+      lastFrame = ts;
+      time += dt;
+      draw();
+      requestAnimationFrame(update);
+    }
+
+    playBtn.addEventListener('click', () => {
+      running = !running;
+      playBtn.innerHTML = running
+        ? '<i data-lucide="pause" style="width:20px;height:20px;color:#fff;"></i>'
+        : '<i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i>';
+      lucide.createIcons();
+      if (running) { lastFrame = 0; requestAnimationFrame(update); }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      running = false; time = 0; lastFrame = 0;
+      fluxTrail.length = 0; emfTrail.length = 0;
+      dispFlux.textContent = '0.0';
+      dispEMF.textContent = '0.0';
+      dispCurrent.textContent = '0.0';
+      playBtn.innerHTML = '<i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i>';
+      lucide.createIcons();
+      draw();
+    });
+  })();
+
+  // ==================== 7. QUỸ ĐẠO HÀNH TINH VÀ LỰC HẤP DẪN ====================
+  (() => {
+    const canvas = document.getElementById('canvas-gravity');
+    const ctx = canvas.getContext('2d');
+    const sliderM = document.getElementById('grav-M');
+    const sliderV = document.getElementById('grav-v');
+    const sliderG = document.getElementById('grav-G');
+    const valM = document.getElementById('grav-M-val');
+    const valV = document.getElementById('grav-v-val');
+    const valG = document.getElementById('grav-G-val');
+    const playBtn = document.getElementById('grav-play');
+    const resetBtn = document.getElementById('grav-reset');
+    const dispR = document.getElementById('grav-r');
+    const dispVel = document.getElementById('grav-vel');
+    const dispForce = document.getElementById('grav-force');
+
+    let running = false, time = 0, lastFrame = 0;
+    let px = 0, py = 0, vx = 0, vy = 0; // position and velocity
+    const orbit = [];
+
+    sliderM.addEventListener('input', () => valM.textContent = sliderM.value);
+    sliderV.addEventListener('input', () => valV.textContent = sliderV.value + ' m/s');
+    sliderG.addEventListener('input', () => valG.textContent = sliderG.value);
+
+    function draw() {
+      resizeCanvas(canvas);
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const M = parseFloat(sliderM.value);
+      const v0 = parseFloat(sliderV.value);
+      const G = parseFloat(sliderG.value);
+      const m = 1;
+      const centerX = w * 0.5;
+      const centerY = h * 0.5;
+      const scale = 30; // pixels per unit distance
+
+      // Sun (sao)
+      const pa = getComputedStyle(document.documentElement).getPropertyValue('--primary-action').trim();
+      const sa = getComputedStyle(document.documentElement).getPropertyValue('--secondary-action').trim();
+
+      ctx.fillStyle = sa;
+      ctx.shadowColor = sa;
+      ctx.shadowBlur = 25;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Theoretical elliptical orbit (ghost)
+      const r0 = 4; // initial radius
+      const a = 4 * G * M / (v0 * v0 * G * M - 2 * G * M); // semi-major axis
+      const e = Math.sqrt(1 - 8 * G * M / (v0 * v0)); // eccentricity
+      const e_clamped = Math.min(Math.max(e, 0), 0.99);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      for (let th = 0; th < Math.PI * 2; th += 0.05) {
+        const r_th = a * (1 - e_clamped * e_clamped) / (1 + e_clamped * Math.cos(th));
+        const x_th = centerX + r_th * Math.cos(th) * scale;
+        const y_th = centerY + r_th * Math.sin(th) * scale;
+        if (th === 0) ctx.moveTo(x_th, y_th);
+        else ctx.lineTo(x_th, y_th);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Draw actual orbit trail
+      if (orbit.length > 2) {
+        ctx.strokeStyle = pa;
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = 0.7;
+        ctx.beginPath();
+        orbit.forEach((p, i) => {
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // Current planet position
+      const bx = centerX + px * scale;
+      const by = centerY + py * scale;
+
+      // Planet
+      ctx.fillStyle = '#06b6d4';
+      ctx.shadowColor = '#06b6d4';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(bx, by, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Highlight
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(bx - 3, by - 3, 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Distance from sun
+      const dx = bx - centerX;
+      const dy = by - centerY;
+      const dist = Math.sqrt(dx * dx + dy * dy) / scale;
+      const vel = Math.sqrt(vx * vx + vy * vy);
+      const force = G * M * m / (dist * dist);
+
+      dispR.textContent = dist.toFixed(2);
+      dispVel.textContent = vel.toFixed(2);
+      dispForce.textContent = force.toFixed(3);
+
+      // Velocity vector (green)
+      if (vel > 0.1) {
+        const vlen = Math.sqrt(vx * vx + vy * vy);
+        const vnorm = Math.min(vlen * 15, 60);
+        const uvx = (vx / vlen) * vnorm;
+        const uvy = (vy / vlen) * vnorm;
+        ctx.strokeStyle = 'rgba(34,197,94,0.8)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + uvx, by + uvy);
+        ctx.stroke();
+        // Arrow head
+        ctx.fillStyle = 'rgba(34,197,94,0.8)';
+        ctx.beginPath();
+        ctx.moveTo(bx + uvx, by + uvy);
+        ctx.lineTo(bx + uvx - uvx * 0.35 - uvy * 0.2, by + uvy - uvy * 0.35 + uvx * 0.2);
+        ctx.lineTo(bx + uvx - uvx * 0.35 + uvy * 0.2, by + uvy - uvy * 0.35 - uvx * 0.2);
+        ctx.fill();
+        ctx.lineWidth = 1;
+      }
+
+      // Gravitational force vector (orange) - points toward sun
+      if (dist > 0.1) {
+        const fmag = Math.min(force * 25, 70);
+        const fdx = (centerX - bx) / Math.sqrt(dx * dx + dy * dy) * fmag;
+        const fdy = (centerY - by) / Math.sqrt(dx * dx + dy * dy) * fmag;
+        ctx.strokeStyle = 'rgba(245,158,11,0.75)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + fdx, by + fdy);
+        ctx.stroke();
+        // Arrow head
+        ctx.strokeStyle = 'rgba(245,158,11,0.75)';
+        ctx.fillStyle = 'rgba(245,158,11,0.75)';
+        const flen = Math.sqrt(fdx * fdx + fdy * fdy);
+        ctx.beginPath();
+        ctx.moveTo(bx + fdx, by + fdy);
+        ctx.lineTo(bx + fdx - fdx * 0.35 - fdy * 0.2, by + fdy - fdy * 0.35 + fdx * 0.2);
+        ctx.lineTo(bx + fdx - fdx * 0.35 + fdy * 0.2, by + fdy - fdy * 0.35 - fdx * 0.2);
+        ctx.fill();
+        ctx.setLineDash([]);
+        ctx.lineWidth = 1;
+      }
+
+      // Info text
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+      ctx.lineWidth = 1;
+      ctx.fillRect(10, 10, 200, 95);
+      ctx.strokeRect(10, 10, 200, 95);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.font = '11px Quicksand';
+      ctx.fillText('🌟 Sao: M = ' + M.toFixed(1), 18, 28);
+      ctx.fillText('🌍 Hành tinh: m = 1', 18, 43);
+      ctx.fillText('v₀ = ' + v0.toFixed(1) + ' m/s (vận tốc ban đầu)', 18, 58);
+      ctx.fillText('G = ' + G.toFixed(1), 18, 73);
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.font = '9px Quicksand';
+      const orbType = e_clamped < 0.1 ? '✓ Quỹ đạo tròn' : '✓ Quỹ đạo ellipse';
+      ctx.fillText(orbType, 18, 88);
+
+      // Legend
+      ctx.fillStyle = 'rgba(34,197,94,0.7)';
+      ctx.fillRect(w - 145, h - 40, 8, 8);
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.font = '10px Quicksand';
+      ctx.fillText('= Vận tốc', w - 130, h - 35);
+
+      ctx.fillStyle = 'rgba(245,158,11,0.7)';
+      ctx.fillRect(w - 145, h - 20, 8, 8);
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.fillText('= Lực hấp dẫn', w - 130, h - 15);
+    }
+
+    function update(ts) {
+      if (!running) return;
+      if (!lastFrame) lastFrame = ts;
+      const dt = Math.min((ts - lastFrame) / 1000, 0.03);
+      lastFrame = ts;
+
+      const M = parseFloat(sliderM.value);
+      const G = parseFloat(sliderG.value);
+      const m = 1;
+
+      // If time is 0 (just started), initialize position
+      if (time === 0) {
+        px = 4;
+        py = 0;
+        vx = 0;
+        vy = parseFloat(sliderV.value) / 20; // scale velocity
+      }
+
+      // Numerical integration (Euler method)
+      // F = -GMm/r² toward sun
+      const r = Math.sqrt(px * px + py * py);
+      if (r > 0.5) {
+        const acc_magnitude = -G * M / (r * r);
+        const ax = acc_magnitude * px / r;
+        const ay = acc_magnitude * py / r;
+
+        // Update velocity and position
+        vx += ax * dt;
+        vy += ay * dt;
+        px += vx * dt;
+        py += vy * dt;
+      }
+
+      time += dt;
+
+      // Store orbit position for trail
+      if (time > 0) {
+        resizeCanvas(canvas);
+        const centerX = canvas.width * 0.5;
+        const centerY = canvas.height * 0.5;
+        const scale = 30;
+        orbit.push({
+          x: centerX + px * scale,
+          y: centerY + py * scale
+        });
+        if (orbit.length > 600) orbit.shift();
+      }
+
+      draw();
+      requestAnimationFrame(update);
+    }
+
+    playBtn.addEventListener('click', () => {
+      running = !running;
+      playBtn.innerHTML = running
+        ? '<i data-lucide="pause" style="width:20px;height:20px;color:#fff;"></i>'
+        : '<i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i>';
+      lucide.createIcons();
+      if (running) { lastFrame = 0; requestAnimationFrame(update); }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      running = false; time = 0; lastFrame = 0;
+      px = 0; py = 0; vx = 0; vy = 0;
+      orbit.length = 0;
+      dispR.textContent = '0.0';
+      dispVel.textContent = '0.0';
+      dispForce.textContent = '0.0';
+      playBtn.innerHTML = '<i data-lucide="play" style="width:20px;height:20px;color:#fff;"></i>';
+      lucide.createIcons();
+      draw();
+    });
+
+    requestAnimationFrame(() => { resizeCanvas(canvas); draw(); });
+  })();
+
+  // ==================== INIT ====================
+  lucide.createIcons();
+  requestAnimationFrame(() => resizeAllCanvases());
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9dca1d4442d24625',t:'MTc3MzU2Mjk4OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
